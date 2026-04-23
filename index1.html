@@ -1,0 +1,571 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, 
+  ResponsiveContainer, Legend, Tooltip as RechartsTooltip
+} from 'recharts';
+import { 
+  Info, 
+  Globe, 
+  Share2, 
+  Heart, 
+  Shield, 
+  RefreshCw, 
+  Settings, 
+  Coins, 
+  UserPlus, 
+  Eye, 
+  Zap, 
+  Target,
+  ChevronDown,
+  ChevronUp,
+  Award,
+  ArrowRight,
+  ClipboardList,
+  FileText,
+  TrendingUp,
+  AlertCircle,
+  ExternalLink,
+  BookOpen
+} from 'lucide-react';
+
+const indicatorsData = [
+  { 
+    id: 1, 
+    label: "Échelle d'impact", 
+    ideal: 6, 
+    reality: 3, 
+    icon: Globe, 
+    description: "Du niveau individuel à l'international.",
+    idealGuide: "Jusqu’où ton initiative pourrait-elle rayonner ?",
+    realityGuide: "Aujourd’hui, à quelle échelle touche-t-elle réellement ?",
+    scale: [
+      "Égotique / Piégeage des utilisateurs",
+      "Aucun impact identifié",
+      "Impact individuel",
+      "Impact local / Communautaire",
+      "Impact national",
+      "Impact international / Global"
+    ],
+    actionPiste: "Identifiez des partenaires stratégiques pour passer du local au régional. Documentez vos processus pour faciliter l'essaimage.",
+    resources: [
+      { title: "Guide de l'Essaimage (Avise)", url: "https://www.avise.org/ressources/guide-essaimage" },
+      { title: "Stratégies de changement d'échelle (Ashoka)", url: "https://www.ashoka.org/fr-fr" }
+    ]
+  },
+  { 
+    id: 2, 
+    label: "Information", 
+    ideal: 6, 
+    reality: 4, 
+    icon: Info, 
+    description: "Qualité de l'information et pédagogie.",
+    idealGuide: "L'info libère-t-elle et permet-elle d'agir ?",
+    realityGuide: "L'info est-elle accessible ou verrouillée ?",
+    scale: [
+      "Rétention / Privatisation / Brevets",
+      "Aucune production d'info",
+      "Information brute / Factuelle",
+      "Pédagogie / Clés de compréhension",
+      "Inspiration / Récits de changement",
+      "Passage à l'acte / Transformation"
+    ],
+    actionPiste: "Simplifiez vos supports. Passez d'une communication descendante à des outils d'auto-formation (guides open-source).",
+    resources: [
+      { title: "Guide des Licences Libres", url: "https://creativecommons.org/share-your-work/licensing-examples/" },
+      { title: "La Pédagogie Active (Mooc)", url: "https://www.fun-mooc.fr/" }
+    ]
+  },
+  { 
+    id: 3, 
+    label: "Connexion", 
+    ideal: 5, 
+    reality: 3, 
+    icon: Share2, 
+    description: "Qualité de la mise en lien.",
+    idealGuide: "Le projet crée-t-il du lien social profond ?",
+    realityGuide: "Relations transactionnelles ou horizontales ?",
+    scale: [
+      "Manipulation / Isolement",
+      "Aucun lien créé",
+      "Lien transactionnel / Ponctuel",
+      "Lien social / Réseaux d'entraide",
+      "Communauté apprenante",
+      "Intelligence collective / Synergie"
+    ],
+    actionPiste: "Créez des rituels de rencontre. Animez votre communauté comme des co-créateurs et non des clients.",
+    resources: [
+      { title: "Guide de l'animation de communauté", url: "https://animacoop.net/" },
+      { title: "Outils d'Intelligence Collective", url: "https://villesentransition.net/ressources/" }
+    ]
+  },
+  { 
+    id: 4, 
+    label: "Soin aux vivants", 
+    ideal: 6, 
+    reality: 2, 
+    icon: Heart, 
+    description: "Impact sur la biodiversité.",
+    idealGuide: "Le projet régénère-t-il les écosystèmes ?",
+    realityGuide: "Prédation ou indifférence au vivant ?",
+    scale: [
+      "Prédation / Destruction du vivant",
+      "Indifférence aux cycles naturels",
+      "Préservation / Limitation des dégâts",
+      "Protection / Conservation active",
+      "Régénération des écosystèmes",
+      "Symbiose / Épanouissement global"
+    ],
+    actionPiste: "Réalisez un audit de vos dépendances au vivant. Optez pour des ressources locales et la régénération.",
+    resources: [
+      { title: "Biodiversité & Entreprises (ADEME)", url: "https://librairie.ademe.fr/" },
+      { title: "Principes de Permaculture", url: "https://permacultureprinciples.com/fr/" }
+    ]
+  },
+  { 
+    id: 5, 
+    label: "Souveraineté", 
+    ideal: 5, 
+    reality: 4, 
+    icon: Shield, 
+    description: "Autonomie et protection.",
+    idealGuide: "Le projet émancipe-t-il l'utilisateur ?",
+    realityGuide: "Dépendance technologique ou captation ?",
+    scale: [
+      "Captation / Contrôle total",
+      "Dépendance technologique / Data",
+      "Utilisation assistée",
+      "Liberté de choix / Transparence",
+      "Autonomie réelle / Open source",
+      "Émancipation / Souveraineté totale"
+    ],
+    actionPiste: "Migrez vers des outils éthiques ou libres. Redonnez le contrôle de leurs données aux usagers.",
+    resources: [
+      { title: "Dégooglisons Internet (Framasoft)", url: "https://degooglisons-internet.org/fr/" },
+      { title: "Guide RGPD pour les assos/projets", url: "https://www.cnil.fr/" }
+    ]
+  },
+  { 
+    id: 6, 
+    label: "Résilience", 
+    ideal: 6, 
+    reality: 3, 
+    icon: RefreshCw, 
+    description: "Capacité à durer et s'adapter.",
+    idealGuide: "Survie possible à une crise majeure ?",
+    realityGuide: "Fragilité ou hyper-spécialisation ?",
+    scale: [
+      "Extrême fragilité / Dépendance",
+      "Hyper-spécialisation à risque",
+      "Adaptation passive",
+      "Modularité / Flexibilité locale",
+      "Diversité des ressources / Ancrage",
+      "Antifragilité / Force dans la crise"
+    ],
+    actionPiste: "Diversifiez vos revenus. Décentralisez certaines décisions pour éviter les goulots d'étranglement.",
+    resources: [
+      { title: "Institut Momentum (Résilience)", url: "https://www.institutmomentum.org/" },
+      { title: "Kit de survie des assos (HelloAsso)", url: "https://www.helloasso.com/blog/" }
+    ]
+  },
+  { 
+    id: 7, 
+    label: "Gouvernance", 
+    ideal: 5, 
+    reality: 2, 
+    icon: Settings, 
+    description: "Transparence et pouvoir.",
+    idealGuide: "Pouvoir partagé de manière juste ?",
+    realityGuide: "Structure pyramidale ou autoritaire ?",
+    scale: [
+      "Autoritarisme / Opacité",
+      "Pyramidal classique",
+      "Consultation des membres",
+      "Co-construction / Partage",
+      "Sociocratie / Gouvernance partagée",
+      "Holacratie / Auto-organisation"
+    ],
+    actionPiste: "Mettez en place une charte de transparence. Testez des cercles de décision ou l'élection sans candidat.",
+    resources: [
+      { title: "Université du Nous (Gouvernance)", url: "https://universite-du-nous.org/" },
+      { title: "Outils de Gouvernance Partagée", url: "https://colibris-universite.org/" }
+    ]
+  },
+  { 
+    id: 8, 
+    label: "Modèle Éco", 
+    ideal: 4, 
+    reality: 4, 
+    icon: Coins, 
+    description: "Équilibre profit et utilité.",
+    idealGuide: "L'argent est-il un pur outil de service ?",
+    realityGuide: "Modèle spéculatif ou précaire ?",
+    scale: [
+      "Maximisation du profit seul",
+      "Survie économique précaire",
+      "Équilibre financier classique",
+      "Utilité sociale prioritaire",
+      "Économie circulaire / Régénérative",
+      "Post-croissance / Nouveau paradigme"
+    ],
+    actionPiste: "Réinvestissez vos surplus dans l'utilité sociale. Expérimentez le prix conscient.",
+    resources: [
+      { title: "Portail de l'ESS France", url: "https://www.ess-france.org/" },
+      { title: "Économie Circulaire (Institut EC)", url: "https://institut-economie-circulaire.fr/" }
+    ]
+  },
+  { 
+    id: 9, 
+    label: "Inclusion", 
+    ideal: 6, 
+    reality: 3, 
+    icon: UserPlus, 
+    description: "Diversité et accessibilité.",
+    idealGuide: "Accessibilité aux plus fragiles ?",
+    realityGuide: "Entre-soi ou élitisme ?",
+    scale: [
+      "Exclusion active / Entre-soi",
+      "Réservé à une élite / Homogène",
+      "Mixité de façade",
+      "Accessibilité / Diversité réelle",
+      "Équité / Inclusion proactive",
+      "Universalité / Justice sociale"
+    ],
+    actionPiste: "Audit d'accessibilité (web, physique). Collaborez avec des structures spécialisées dans l'inclusion.",
+    resources: [
+      { title: "Guide Diversité & Inclusion", url: "https://diversidays.com/" },
+      { title: "Accessibilité Numérique (RGAA)", url: "https://accessibilite.numerique.gouv.fr/" }
+    ]
+  },
+  { 
+    id: 10, 
+    label: "Vision Systémique", 
+    ideal: 6, 
+    reality: 2, 
+    icon: Eye, 
+    description: "Interdépendances globales.",
+    idealGuide: "Prise en compte des impacts indirects ?",
+    realityGuide: "Vision en silo ou linéaire ?",
+    scale: [
+      "Silotage / Vision à court terme",
+      "Approche linéaire / Causale",
+      "Prise en compte des interactions",
+      "Écosystémique / Interdépendance",
+      "Holistique / Complexité intégrée",
+      "Conscience globale / Unité"
+    ],
+    actionPiste: "Organisez un atelier 'impacts rebonds' pour identifier les conséquences invisibles.",
+    resources: [
+      { title: "Fresque du Climat / Systémique", url: "https://fresqueduclimat.org/" },
+      { title: "Théorie du Donut (K. Raworth)", url: "https://www.doughnuteconomics.org/" }
+    ]
+  },
+  { 
+    id: 11, 
+    label: "Intangibles", 
+    ideal: 5, 
+    reality: 3, 
+    icon: Target, 
+    description: "Valeurs et éthique.",
+    idealGuide: "Développe l'approche sensible ?",
+    realityGuide: "Matérialisme pur ou éveil ?",
+    scale: [
+      "Approche purement matérialiste",
+      "Aucune dimension éthique",
+      "Aide à la connaissance de soi",
+      "Augmente la sensibilité au vivant",
+      "Cohérence et alignement valeurs",
+      "Engage des décisions éthiques"
+    ],
+    actionPiste: "Intégrez un temps de météo intérieure ou de réflexion éthique au début de vos réunions.",
+    resources: [
+      { title: "Éveil aux subtilités (Écopsychologie)", url: "https://www.ecopsychologie.be/" },
+      { title: "Communication Non-Violente (CNV)", url: "https://www.cnvfrance.fr/" }
+    ]
+  },
+  { 
+    id: 12, 
+    label: "Engagement", 
+    ideal: 6, 
+    reality: 5, 
+    icon: Zap, 
+    description: "Motivation et vocation.",
+    idealGuide: "Le projet est-il existentiel ?",
+    realityGuide: "Engagement par défaut ou passion ?",
+    scale: [
+      "Motivation par le profit seul",
+      "Aucun engagement réel",
+      "Rémunération nécessaire (job)",
+      "Passion / Intérêt intellectuel",
+      "Engagement / Sens de la mission",
+      "Vocation d'existence / Alignement"
+    ],
+    actionPiste: "Prenez du recul. Reconnectez-vous à votre 'Why' initial pour éviter l'épuisement.",
+    resources: [
+      { title: "Ticket for Change (Vocation)", url: "https://www.ticketforchange.org/" },
+      { title: "Trouver son Ikigai (Méthode)", url: "https://medium.com/france/" }
+    ]
+  }
+];
+
+const App = () => {
+  const [data, setData] = useState(indicatorsData);
+  const [expandedId, setExpandedId] = useState(1);
+  const [activeTab, setActiveTab] = useState('matrix');
+
+  const updateValue = (id, field, value) => {
+    const newValue = Math.max(1, Math.min(6, parseInt(value)));
+    setData(data.map(item => item.id === id ? { ...item, [field]: newValue } : item));
+  };
+
+  const actionPlanData = useMemo(() => {
+    return [...data]
+      .map(item => ({
+        ...item,
+        gap: item.ideal - item.reality
+      }))
+      .sort((a, b) => b.gap - a.gap);
+  }, [data]);
+
+  const topPriorities = actionPlanData.filter(i => i.gap > 0).slice(0, 3);
+
+  const CustomTooltip = ({ active, payload }) => {
+    if (active && payload && payload.length) {
+      const item = payload[0].payload;
+      const idealVal = payload.find(p => p.dataKey === 'ideal')?.value;
+      const realityVal = payload.find(p => p.dataKey === 'reality')?.value;
+      return (
+        <div className="bg-white p-4 border border-slate-200 shadow-xl rounded-2xl text-sm max-w-[320px]">
+          <p className="font-bold text-slate-800 mb-3 border-b pb-2 flex items-center gap-2">
+            <Award className="w-4 h-4 text-blue-500" /> {item.label}
+          </p>
+          <div className="space-y-2">
+            <div className="flex items-start gap-2 text-blue-600">
+               <div className="w-3 h-3 rounded-full bg-blue-500 mt-1" />
+               <p className="text-[11px] leading-tight"><strong>Idéal ({idealVal}) :</strong> {item.scale[idealVal - 1]}</p>
+            </div>
+            <div className="flex items-start gap-2 text-rose-500">
+               <div className="w-3 h-3 rounded-full bg-rose-500 mt-1" />
+               <p className="text-[11px] leading-tight"><strong>Réalité ({realityVal}) :</strong> {item.scale[realityVal - 1]}</p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans">
+      <div className="max-w-[1400px] mx-auto">
+        
+        {/* Navigation Tabs */}
+        <div className="flex justify-center mb-10">
+          <div className="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-100 inline-flex gap-2">
+            <button 
+              onClick={() => setActiveTab('matrix')}
+              className={`px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all ${activeTab === 'matrix' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500 hover:bg-slate-50'}`}
+            >
+              <Target className="w-4 h-4" /> Diagnostic
+            </button>
+            <button 
+              onClick={() => setActiveTab('plan')}
+              className={`px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all ${activeTab === 'plan' ? 'bg-rose-600 text-white shadow-lg' : 'text-slate-500 hover:bg-slate-50'}`}
+            >
+              <ClipboardList className="w-4 h-4" /> Plan d'Action
+            </button>
+          </div>
+        </div>
+
+        {activeTab === 'matrix' ? (
+          <>
+            <header className="mb-10 text-center">
+              <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-3">
+                Matrice d'Audit Sociétal
+              </h1>
+              <p className="text-slate-500 max-w-3xl mx-auto text-lg">
+                Évaluez l'écart entre vos ambitions régénératives et votre impact actuel.
+              </p>
+            </header>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div className="lg:col-span-6">
+                <div className="bg-white p-8 rounded-[40px] shadow-sm border border-slate-100 flex flex-col h-[650px] lg:sticky lg:top-8">
+                  <div className="flex justify-between items-center mb-8">
+                    <h2 className="text-xl font-bold text-slate-800">Visualisation Radar</h2>
+                    <div className="flex gap-4">
+                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-100">IDÉAL</div>
+                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 text-[10px] font-bold border border-rose-100">RÉALITÉ</div>
+                    </div>
+                  </div>
+                  <div className="flex-grow">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <RadarChart cx="50%" cy="50%" outerRadius="80%" data={data}>
+                        <PolarGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+                        <PolarAngleAxis dataKey="label" tick={{ fill: '#64748b', fontSize: 11, fontWeight: 700 }} />
+                        <PolarRadiusAxis angle={90} domain={[0, 6]} tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                        <Radar dataKey="ideal" stroke="#2563eb" fill="#3b82f6" fillOpacity={0.15} strokeWidth={3} />
+                        <Radar dataKey="reality" stroke="#e11d48" fill="#f43f5e" fillOpacity={0.25} strokeWidth={3} />
+                        <RechartsTooltip content={<CustomTooltip />} />
+                      </RadarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 space-y-6">
+                {data.map((item) => (
+                  <div key={item.id} className={`bg-white rounded-3xl border transition-all ${expandedId === item.id ? 'border-blue-300 shadow-xl' : 'border-slate-100 shadow-sm'}`}>
+                    <button className="w-full p-6 flex items-center justify-between" onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}>
+                      <div className="flex items-center gap-4">
+                        <div className={`p-3 rounded-2xl ${expandedId === item.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                          <item.icon className="w-6 h-6" />
+                        </div>
+                        <h3 className="font-bold text-slate-900 text-lg">{item.id}. {item.label}</h3>
+                      </div>
+                      {expandedId === item.id ? <ChevronUp className="w-5 h-5 text-slate-400" /> : <ChevronDown className="w-5 h-5 text-slate-400" />}
+                    </button>
+                    {expandedId === item.id && (
+                      <div className="px-6 pb-8 space-y-6">
+                        <div className="grid grid-cols-1 gap-6">
+                          {['ideal', 'reality'].map(type => (
+                            <div key={type} className="space-y-3">
+                              <span className={`text-[10px] font-black uppercase tracking-widest ${type === 'ideal' ? 'text-blue-600' : 'text-rose-600'}`}>
+                                {type === 'ideal' ? 'Ambition Idéale' : 'État de Réalité'}
+                              </span>
+                              <div className="grid grid-cols-1 gap-2">
+                                {item.scale.map((step, idx) => (
+                                  <button 
+                                    key={idx} 
+                                    onClick={() => updateValue(item.id, type, idx + 1)}
+                                    className={`text-left p-3 rounded-xl border text-xs transition-all ${item[type] === idx + 1 ? (type === 'ideal' ? 'bg-blue-600 border-blue-600 text-white shadow-md' : 'bg-rose-600 border-rose-600 text-white shadow-md') : 'bg-slate-50 border-slate-100 text-slate-400 opacity-60 hover:opacity-100'}`}
+                                  >
+                                    <span className="font-bold mr-3">{idx + 1}</span> {step}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
+            <header className="mb-12 text-center">
+              <div className="inline-flex items-center justify-center p-4 bg-rose-50 rounded-3xl mb-4 border border-rose-100">
+                <FileText className="w-10 h-10 text-rose-600" />
+              </div>
+              <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-3">Plan d'Action Stratégique</h1>
+              <p className="text-slate-500 max-w-2xl mx-auto text-lg">Synthèse des leviers et ressources recommandés pour votre impact.</p>
+            </header>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div className="lg:col-span-4 space-y-6">
+                <div className="bg-white p-8 rounded-[40px] shadow-sm border border-slate-100">
+                   <h2 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2"><TrendingUp className="w-5 h-5 text-emerald-500" /> Résumé</h2>
+                   <div className="space-y-4">
+                      <div className="p-4 bg-slate-50 rounded-2xl">
+                         <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Impact Actuel</p>
+                         <p className="text-3xl font-black text-rose-600">{(data.reduce((acc, d) => acc + d.reality, 0) / 12).toFixed(1)} <span className="text-sm font-normal text-slate-400">/ 6</span></p>
+                      </div>
+                      <div className="p-4 bg-slate-50 rounded-2xl">
+                         <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Croissance Possible</p>
+                         <p className="text-3xl font-black text-blue-600">+{(data.reduce((acc, d) => acc + (d.ideal - d.reality), 0) / 12).toFixed(1)}</p>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="bg-slate-900 p-8 rounded-[40px] shadow-xl text-white">
+                   <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-rose-400"><AlertCircle className="w-5 h-5" /> Top 3 Priorités</h2>
+                   <div className="space-y-6">
+                      {topPriorities.map((item, idx) => (
+                        <div key={item.id} className="relative pl-8 border-l-2 border-white/20">
+                           <div className="absolute -left-2 top-0 w-4 h-4 bg-rose-500 rounded-full border-2 border-slate-900 flex items-center justify-center text-[8px] font-black">{idx+1}</div>
+                           <h4 className="font-bold text-md mb-1">{item.label}</h4>
+                           <p className="text-xs text-slate-400 mb-2">Écart : {item.gap} points</p>
+                           <p className="text-[11px] text-slate-300 italic leading-relaxed">"{item.actionPiste}"</p>
+                        </div>
+                      ))}
+                   </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-8 bg-white p-8 rounded-[40px] shadow-sm border border-slate-100">
+                 <h2 className="text-xl font-bold text-slate-800 mb-8">Détail & Ressources</h2>
+                 <div className="space-y-6">
+                    {actionPlanData.map((item) => (
+                      <div key={item.id} className={`p-6 rounded-3xl border transition-all ${item.gap > 2 ? 'bg-rose-50/30 border-rose-100' : 'bg-slate-50 border-slate-100'}`}>
+                         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+                            <div className="flex items-center gap-3">
+                               <div className={`p-2 rounded-xl ${item.gap > 2 ? 'bg-rose-100 text-rose-600' : 'bg-slate-200 text-slate-500'}`}><item.icon className="w-5 h-5" /></div>
+                               <h4 className="font-bold text-slate-900">{item.label}</h4>
+                            </div>
+                            <div className="flex gap-2">
+                               <span className="text-[9px] font-bold px-2 py-1 rounded bg-white border border-slate-200">GAP: {item.gap}</span>
+                            </div>
+                         </div>
+                         
+                         <div className="space-y-4">
+                            <div className="flex gap-4">
+                               <div className="mt-1"><ArrowRight className="w-4 h-4 text-slate-400" /></div>
+                               <div>
+                                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Piste d'action :</p>
+                                  <p className="text-sm text-slate-700 leading-relaxed font-medium">{item.actionPiste}</p>
+                               </div>
+                            </div>
+
+                            <div className="bg-white/60 p-4 rounded-2xl border border-slate-200">
+                               <div className="flex items-center gap-2 mb-3">
+                                  <BookOpen className="w-3 h-3 text-blue-500" />
+                                  <p className="text-[10px] font-bold text-blue-700 uppercase tracking-widest">Ressources & Outils :</p>
+                               </div>
+                               <div className="flex flex-wrap gap-2">
+                                  {item.resources.map((res, ridx) => (
+                                    <a 
+                                      key={ridx}
+                                      href={res.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-xs font-bold hover:bg-blue-600 hover:text-white transition-all border border-blue-100"
+                                    >
+                                      {res.title} <ExternalLink className="w-3 h-3" />
+                                    </a>
+                                  ))}
+                               </div>
+                            </div>
+                         </div>
+                      </div>
+                    ))}
+                 </div>
+              </div>
+            </div>
+
+            <footer className="mt-12 text-center p-10 bg-white rounded-[40px] border border-slate-100">
+               <h3 className="text-xl font-bold mb-4">Exportation & Partage</h3>
+               <button onClick={() => window.print()} className="px-8 py-3 bg-slate-900 text-white rounded-2xl font-black text-sm hover:scale-105 transition-transform flex items-center gap-2 mx-auto">
+                  <FileText className="w-4 h-4" /> Imprimer le rapport complet
+               </button>
+            </footer>
+          </div>
+        )}
+      </div>
+
+      <style>{`
+        @media print {
+          .mb-10, footer button, .bg-slate-900 button, .bg-blue-50 svg { display: none !important; }
+          .grid { display: block !important; }
+          .lg\\:col-span-4, .lg\\:col-span-8 { width: 100% !important; margin-bottom: 2rem; }
+          .bg-slate-900 { background: #1e293b !important; color: white !important; }
+          .min-h-screen { background: white !important; padding: 0 !important; }
+          a { text-decoration: none !important; color: black !important; border: 1px solid #ccc !important; }
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default App;
